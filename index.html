@@ -302,6 +302,8 @@
         const particleCount = 800;  // 从500增加到800
         const decorationCount = 400;  // 从150增加到400
         const particleGroup = new THREE.Group();
+        let treeStar = null;  // 圣诞树顶部的五角星
+        let starParticles = [];  // 五角星散开后的粒子
         let scrollProgress = 0;
 
         // 图片相关
@@ -439,17 +441,7 @@
                     particle.userData.textureIndex = index % imageTextures.length;
                     particle.userData.aspectRatio = loadedTextures[index % imageTextures.length].aspectRatio;
 
-                    // 创建图片标题
-                    const filename = imageFiles[index % imageFiles.length];
-                    const title = filename.replace(/\.[^/.]+$/, '');  // 去掉文件后缀
-                    particle.userData.filename = title;
 
-                    // 创建文字标签(随机可爱颜色)
-                    const textColor = getRandomTextColor();
-                    const textSprite = createTextSprite(title, textColor);
-                    textSprite.visible = false;  // 初始隐藏
-                    particle.userData.textSprite = textSprite;
-                    particleGroup.add(textSprite);  // 添加到场景中
                 });
 
                 hasUploadedImages = true;
@@ -496,12 +488,16 @@
             // 6. 创建粒子
             createParticles();
             createDecorationParticles();
+
+            // 7. 创建圣诞树顶部的五角星
+            createTreeStar();
+
             scene.add(particleGroup);
 
-            // 7. 添加环境光效
+            // 8. 添加环境光效
             addLightEffects();
 
-            // 8. 事件监听
+            // 9. 事件监听
             window.addEventListener('resize', onWindowResize);
             window.addEventListener('scroll', onScroll);
             document.getElementById('imageInput').addEventListener('change', handleImageUpload);
@@ -511,6 +507,62 @@
 
             // 自动加载images目录下的图片
             autoLoadImages();
+        }
+
+        // 创建圣诞树顶部的五角星（包括粒子系统）
+        function createTreeStar() {
+            const starTexture = createStarTexture();
+            const starMaterial = new THREE.SpriteMaterial({
+                map: starTexture,
+                transparent: true,
+                opacity: 1,
+                blending: THREE.AdditiveBlending  // 添加混合模式增强发光效果
+            });
+
+            treeStar = new THREE.Sprite(starMaterial);
+            treeStar.scale.set(100, 100, 1);  // 增大到100x100
+
+            // 定位在圣诞树顶部
+            const treeHeight = 700;
+            const starTopPos = new THREE.Vector3(0, treeHeight / 2 + 40, 0);
+            treeStar.position.copy(starTopPos);
+
+            particleGroup.add(treeStar);
+
+            // 创建五角星的粒子系统（用于散开效果）
+            const starParticleCount = 30;
+            for (let i = 0; i < starParticleCount; i++) {
+                // 创建黄色发光粒子
+                const glowMaterial = new THREE.SpriteMaterial({
+                    color: 0xffffff,
+                    map: createGlowTexture('#FFD700'),  // 金黄色
+                    transparent: true,
+                    opacity: 1.0,
+                    blending: THREE.AdditiveBlending
+                });
+
+                const particle = new THREE.Sprite(glowMaterial);
+                particle.scale.set(15, 15, 1);
+
+                // 散开位置（随机分布）
+                const spreadRange = 600;
+                const startPos = new THREE.Vector3(
+                    (Math.random() - 0.5) * spreadRange * 2,
+                    (Math.random() - 0.5) * spreadRange * 1.5,
+                    (Math.random() - 0.5) * spreadRange
+                );
+
+                particle.userData = {
+                    startPos: startPos,
+                    treePos: starTopPos.clone(),  // 聚合时在五角星位置
+                    randomOffset: Math.random()
+                };
+
+                particle.position.copy(startPos);
+                particle.visible = false;  // 初始隐藏
+                particleGroup.add(particle);
+                starParticles.push(particle);
+            }
         }
 
         function addLightEffects() {
@@ -684,115 +736,48 @@
             return colors[Math.floor(Math.random() * colors.length)];
         }
 
-        // 获取随机可爱文字颜色
-        function getRandomTextColor() {
-            const colors = [
-                '#FFB6D9', '#B4E7FF', '#FFD93D', '#A8E6CF',
-                '#FF8FAB', '#C9B6E4', '#FFE5B4', '#B2DFDB'
-            ];
-            return colors[Math.floor(Math.random() * colors.length)];
-        }
 
-        // 创建可爱的文字标签（带圆角气泡背景）
-        function createTextSprite(text, color = '#FFB6D9') {
+        // 创建五角星纹理（发光效果）
+        function createStarTexture() {
             const canvas = document.createElement('canvas');
-            const context = canvas.getContext('2d');
+            canvas.width = 256;
+            canvas.height = 256;
+            const ctx = canvas.getContext('2d');
 
-            // 使用圆润可爱的字体
-            const fontSize = 32;
-            context.font = `bold ${fontSize}px 'Comic Sans MS', 'Segoe UI', 'Quicksand', cursive`;
+            // 绘制五角星
+            ctx.save();
+            ctx.translate(128, 128);
 
-            // 测量文字宽度
-            const metrics = context.measureText(text);
-            const textWidth = metrics.width;
+            // 外层强烈光晕（增强亮度）
+            const outerGlow = ctx.createRadialGradient(0, 0, 0, 0, 0, 128);
+            outerGlow.addColorStop(0, 'rgba(255, 255, 255, 1)');  // 白色中心，最亮
+            outerGlow.addColorStop(0.2, 'rgba(255, 240, 100, 1)');  // 明亮的金黄色
+            outerGlow.addColorStop(0.5, 'rgba(255, 215, 0, 0.9)');
+            outerGlow.addColorStop(0.75, 'rgba(255, 215, 0, 0.5)');
+            outerGlow.addColorStop(1, 'rgba(255, 215, 0, 0)');
+            ctx.fillStyle = outerGlow;
+            ctx.fillRect(-128, -128, 256, 256);
 
-            // 设置画布大小（留出padding用于气泡背景）
-            const paddingX = 16;
-            const paddingY = 10;
-            canvas.width = textWidth + paddingX * 2;
-            canvas.height = fontSize + paddingY * 2;
-
-            // 重新设置字体（清空画布后需要重设）
-            context.font = `bold ${fontSize}px 'Comic Sans MS', 'Segoe UI', 'Quicksand', cursive`;
-            context.textAlign = 'center';
-            context.textBaseline = 'middle';
-
-            // 绘制圆角矩形气泡背景
-            const bubbleRadius = 12;
-            context.fillStyle = 'rgba(0, 0, 0, 0.6)';
-            roundRect(context, 2, 2, canvas.width - 4, canvas.height - 4, bubbleRadius);
-            context.fill();
-
-            // 绘制文字描边（柔和的深色）
-            context.strokeStyle = 'rgba(0, 0, 0, 0.8)';
-            context.lineWidth = 3;
-            context.lineJoin = 'round';
-            context.strokeText(text, canvas.width / 2, canvas.height / 2);
-
-            // 绘制文字（可爱的彩色）
-            context.fillStyle = color;
-            context.fillText(text, canvas.width / 2, canvas.height / 2);
-
-            // 创建纹理和材质
-            const texture = new THREE.CanvasTexture(canvas);
-            const material = new THREE.SpriteMaterial({
-                map: texture,
-                transparent: true,
-                depthTest: false,
-                opacity: 0.95
-            });
-            const sprite = new THREE.Sprite(material);
-
-            // 设置合适的缩放（较小的标签）
-            const scale = canvas.width / 6;  // 控制标签大小
-            sprite.scale.set(scale, scale * (canvas.height / canvas.width), 1);
-
-            return sprite;
-        }
-
-        // 辅助函数：绘制圆角矩形
-        function roundRect(ctx, x, y, width, height, radius) {
+            // 绘制实心五角星（更亮）
+            ctx.fillStyle = '#FFFFFF';  // 纯白色
+            ctx.shadowColor = '#FFD700';
+            ctx.shadowBlur = 30;  // 增大阴影模糊
             ctx.beginPath();
-            ctx.moveTo(x + radius, y);
-            ctx.lineTo(x + width - radius, y);
-            ctx.quadraticCurveTo(x + width, y, x + width, y + radius);
-            ctx.lineTo(x + width, y + height - radius);
-            ctx.quadraticCurveTo(x + width, y + height, x + width - radius, y + height);
-            ctx.lineTo(x + radius, y + height);
-            ctx.quadraticCurveTo(x, y + height, x, y + height - radius);
-            ctx.lineTo(x, y + radius);
-            ctx.quadraticCurveTo(x, y, x + radius, y);
+            for (let i = 0; i < 5; i++) {
+                const angle = (i * 4 * Math.PI) / 5 - Math.PI / 2;
+                const x = Math.cos(angle) * 60;
+                const y = Math.sin(angle) * 60;
+                if (i === 0) ctx.moveTo(x, y);
+                else ctx.lineTo(x, y);
+            }
             ctx.closePath();
+            ctx.fill();
+
+            ctx.restore();
+
+            return new THREE.CanvasTexture(canvas);
         }
 
-        // 使用屏幕空间计算标题位置（像素级精确控制）
-        function updateTextSpritePosition(particle, textSprite, pixelOffset = 15) {
-            if (!textSprite) return;
-
-            // 获取图片的世界位置
-            const particleWorldPos = new THREE.Vector3();
-            particle.getWorldPosition(particleWorldPos);
-
-            // 投影到屏幕空间
-            const screenPos = particleWorldPos.clone().project(camera);
-
-            // 在屏幕空间添加固定像素偏移（向下移动）
-            const aspectRatio = particle.userData.aspectRatio || 1;
-            const particleHeight = particle.scale.y;
-
-            // 计算图片底部在屏幕空间的位置
-            const bottomWorldPos = particleWorldPos.clone();
-            bottomWorldPos.y -= particleHeight / 2;
-            const bottomScreenPos = bottomWorldPos.clone().project(camera);
-
-            // 添加固定像素偏移
-            const pixelOffsetNDC = (pixelOffset / window.innerHeight) * 2;
-            bottomScreenPos.y -= pixelOffsetNDC;
-
-            // 反投影回世界空间
-            const worldPos = bottomScreenPos.unproject(camera);
-            textSprite.position.copy(worldPos);
-        }
 
         function createGlowTexture(color) {
             const canvas = document.createElement('canvas');
@@ -865,17 +850,6 @@
                     particle.userData.photoMaterial = photoMaterial;
                     particle.userData.textureIndex = index % imageTextures.length;
                     particle.userData.aspectRatio = loadedTextures[index % imageTextures.length].aspectRatio;
-
-                    // 创建图片标题（手动上传的图片使用默认文件名）
-                    const title = `照片 ${index + 1}`;
-                    particle.userData.filename = title;
-
-                    // 创建文字标签
-                    const textColor = getRandomTextColor();
-                    const textSprite = createTextSprite(title, textColor);
-                    textSprite.visible = false;
-                    particle.userData.textSprite = textSprite;
-                    particleGroup.add(textSprite);
                 });
 
                 hasUploadedImages = true;
@@ -1102,6 +1076,72 @@
 
             const time = Date.now() * 0.001;
 
+            // 五角星动画：根据滚动进度切换完整星/粒子效果
+            const starThreshold = 0.7;  // 70%以上显示完整五角星
+
+            if (treeStar) {
+                if (scrollProgress >= starThreshold) {
+                    // 聚合状态：显示完整五角星
+                    treeStar.visible = true;
+                    treeStar.material.rotation = time * 0.5;  // 缓慢旋转
+
+                    // 🔥 基于屏幕投影尺寸的动态亮度补偿
+                    // 1. 获取五角星世界位置
+                    const starWorldPos = new THREE.Vector3();
+                    treeStar.getWorldPosition(starWorldPos);
+
+                    // 2. 计算相机到五角星的距离
+                    const distance = camera.position.distanceTo(starWorldPos);
+
+                    // 3. 透视投影公式：计算五角星在屏幕上的像素高度
+                    const fovRadians = (camera.fov * Math.PI) / 180;
+                    const screenHeight = (treeStar.scale.y * window.innerHeight) / (2 * distance * Math.tan(fovRadians / 2));
+
+                    // 4. 基准屏幕高度（当五角星显示为这个像素高度时，opacity = 1.0）
+                    const baselineScreenHeight = 100;  // 像素
+
+                    // 5. 亮度补偿因子 = baselineScreenHeight / screenHeight
+                    // 屏幕上越小，补偿因子越大，越亮
+                    let brightnessFactor = baselineScreenHeight / Math.max(screenHeight, 1);
+
+                    // 6. 设置上限，避免过亮
+                    brightnessFactor = Math.min(brightnessFactor, 1.5);  // 最多增强到1.5倍
+
+                    // 7. 应用呼吸效果叠加亮度补偿
+                    const pulse = Math.sin(time * 2) * 0.15 + 0.85;  // 0.7 - 1.0
+                    treeStar.material.opacity = Math.min(pulse * brightnessFactor, 1.0);  // 最终不超过1.0
+
+                    // 隐藏粒子
+                    starParticles.forEach(p => p.visible = false);
+                } else {
+                    // 散开状态：隐藏完整五角星，显示粒子
+                    treeStar.visible = false;
+
+                    // 显示并动画粒子
+                    starParticles.forEach((p, i) => {
+                        p.visible = true;
+
+                        // 粒子位置：从聚合到散开
+                        const easedProgress = easeInOutCubic(scrollProgress);
+                        const invertProgress = 1 - (scrollProgress / starThreshold);  // 0-70%映射到1-0
+
+                        p.position.lerpVectors(p.userData.treePos, p.userData.startPos, invertProgress);
+
+                        // 散开状态下的浮动效果
+                        if (scrollProgress < 0.6) {
+                            const floatAmount = (1 - scrollProgress) * 3;
+                            p.position.x += Math.sin(time * 0.5 + p.userData.randomOffset * 10) * floatAmount;
+                            p.position.y += Math.cos(time * 0.3 + p.userData.randomOffset * 8) * floatAmount;
+                            p.position.z += Math.sin(time * 0.4 + p.userData.randomOffset * 6) * floatAmount;
+                        }
+
+                        // 粒子透明度随散开程度变化
+                        p.material.opacity = 0.5 + invertProgress * 0.5;  // 0.5-1.0
+                    });
+                }
+            }
+
+
             // 更新聚焦动画
             updateFocusAnimation();
 
@@ -1169,24 +1209,6 @@
                             // 竖图或方图：高度为baseScale，宽度按比例缩小
                             p.scale.set(baseScale * aspectRatio, baseScale, 1);
                         }
-
-                        // === 标题显示逻辑 ===
-                        if (p.userData.textSprite) {
-                            // 判断是否应该显示标题
-                            if (isLockedOnImage) {
-                                // 聚焦状态：只显示被聚焦图片的标题
-                                if (p === lockedParticle) {
-                                    p.userData.textSprite.visible = true;
-                                    updateTextSpritePosition(p, p.userData.textSprite, 20);
-                                } else {
-                                    p.userData.textSprite.visible = false;
-                                }
-                            } else {
-                                // 正常状态：显示所有照片的标题
-                                p.userData.textSprite.visible = true;
-                                updateTextSpritePosition(p, p.userData.textSprite, 15);
-                            }
-                        }
                     } else {
                         // 切换回光点材质
                         if (p.userData.isShowingPhoto) {
@@ -1197,11 +1219,6 @@
                         const scale = 20 - scrollProgress * 5;  // 减小光点尺寸
                         p.scale.set(scale, scale, 1);
                         p.material.opacity = 0.9;
-
-                        // 隐藏标题
-                        if (p.userData.textSprite) {
-                            p.userData.textSprite.visible = false;
-                        }
                     }
                 }
             });
