@@ -1,0 +1,27 @@
+// 请将以下代码替换 autoLoadImages 函数中的 "为每个粒子创建照片材质" 部分
+// 大约在第424-434行
+
+                // 为每个粒子创建照片材质
+                particles.forEach((particle, index) => {
+                    const tex = imageTextures[index % imageTextures.length];
+                    const photoMaterial = new THREE.SpriteMaterial({
+                        map: tex,
+                        transparent: true,
+                        opacity: 0
+                    });
+                    particle.userData.photoMaterial = photoMaterial;
+                    particle.userData.textureIndex = index % imageTextures.length;
+                    particle.userData.aspect Ratio = loadedTextures[index % imageTextures.length].aspectRatio;
+                    
+                    // 保存文件名并创建文字标签
+                    const filename = imageFiles[index % imageFiles.length];
+                    const title = filename.replace(/\.[^/.]+$/, '');  // 去掉文件后缀
+                    particle.userData.filename = title;
+                    
+                    // 创建文字标签(随机颜色)
+                    const textColor = getRandomTextColor();
+                    const textSprite = createTextSprite(title, textColor);
+                    textSprite.visible = false;  // 初始隐藏
+                    particle.userData.textSprite = textSprite;
+                    particleGroup.add(textSprite);  // 添加到场景中
+                });

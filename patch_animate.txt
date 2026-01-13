@@ -1,0 +1,17 @@
+// 请将以下代码添加到 animate() 函数的照片显示部分
+// 找到 "if (shouldShowPhoto)" 代码块,在设置scale之后添加以下代码:
+
+                        // 显示文字标签
+                        if (p.userData.textSprite) {
+                            p.userData.textSprite.visible = true;
+                            // 将文字标签定位在照片上方
+                            p.userData.textSprite.position.copy(p.position);
+                            p.userData.textSprite.position.y += (baseScale / aspectRatio / 2) + 20;  // 照片上方20单位
+                        }
+
+// 同样,在 "else" 代码块(切换回光点材质)中添加:
+
+                        // 隐藏文字标签
+                        if (p.userData.textSprite) {
+                            p.userData.textSprite.visible = false;
+                        }

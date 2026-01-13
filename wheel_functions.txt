@@ -1,0 +1,75 @@
+
+        // 滚轮事件 - 控制锁定图片的缩放
+        function onWheel(event) {
+            if (!isLockedOnImage || !lockedParticle) return;
+
+            event.preventDefault();
+
+            const delta = event.deltaY;
+
+            if (delta < 0) {
+                // 向上滚动 - 放大图片
+                imageZoomLevel += 0.1;
+                imageZoomLevel = Math.min(imageZoomLevel, 3.0); // 最大放大3倍
+            } else {
+                // 向下滚动 - 缩小并解除锁定
+                imageZoomLevel -= 0.1;
+                
+                if (imageZoomLevel <= 1.0) {
+                    // 解除锁定，相机回到初始位置
+                    isLockedOnImage = false;
+                    lockedParticle = null;
+                    imageZoomLevel = 1.0;
+                    
+                    // 平滑返回初始相机位置
+                    animateToOriginalPosition();
+                }
+            }
+
+            // 更新锁定图片的缩放
+            if (isLockedOnImage && lockedParticle) {
+                updateLockedImageScale();
+            }
+        }
+
+        // 平滑返回初始相机位置
+        function animateToOriginalPosition() {
+            const startPos = camera.position.clone();
+            const startTarget = controls.target.clone();
+            const duration = 800; // 0.8秒
+            const startTime = Date.now();
+
+            function animate() {
+                const elapsed = Date.now() - startTime;
+                const progress = Math.min(elapsed / duration, 1);
+                const easedProgress = easeInOutCubic(progress);
+
+                camera.position.lerpVectors(startPos, originalCameraPos, easedProgress);
+                controls.target.lerpVectors(startTarget, originalTargetPos, easedProgress);
+                camera.lookAt(controls.target);
+
+                if (progress < 1) {
+                    requestAnimationFrame(animate);
+                } else {
+                    controls.enabled = true;
+                    controls.autoRotate = true;
+                }
+            }
+
+            animate();
+        }
+
+        // 更新锁定图片的缩放
+        function updateLockedImageScale() {
+            if (!lockedParticle || !lockedParticle.userData.photoMaterial) return;
+
+            const baseScale = 60; // 锁定时的基础大小
+            const aspectRatio = lockedParticle.userData.aspectRatio || 1;
+            const scale = baseScale * imageZoomLevel;
+
+            if (aspectRatio > 1) {
+                lockedParticle.scale.set(scale, scale / aspectRatio, 1);
+            } else {
+                lockedParticle.scale.set(scale * aspectRatio, scale, 1);
+            }
+        }
