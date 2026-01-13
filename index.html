@@ -251,7 +251,7 @@
     <div id="ui-layer">
         <h1>✨ 3D 照片圣诞树 ✨</h1>
         <p>
-            1. <b>向下滚动</b>:粒子汇聚成圣诞树<br>
+            1. <b>初始状态</b>:紧凑的圣诞树<br>
             2. <b>向上滚动</b>:粒子散开,照片逐渐出现<br>
             3. <b>点击照片</b>:锁定聚焦查看<br>
             4. <b>滚轮</b>:锁定后向上放大,向下缩小解锁<br>
@@ -268,8 +268,8 @@
 
     <!-- 滚动提示 -->
     <div id="scroll-indicator">
-        <div class="scroll-text">向下滚动构建圣诞树</div>
-        <div class="arrow">⬇</div>
+        <div class="scroll-text">向上滚动查看照片</div>
+        <div class="arrow">⬆</div>
     </div>
 
     <!-- 点击提示 -->
@@ -348,33 +348,17 @@
             // 方法1: 手动配置图片文件名(支持任意文件名)
             // 将你的images目录下的所有图片文件名列在这里
             const imageFiles = [
-                '1 - 副本 (10).jpg',
-                '1 - 副本 (11).jpg',
-                '1 - 副本 (12).jpg',
-                '1 - 副本 (13).jpg',
-                '1 - 副本 (14).jpg',
-                '1 - 副本 (15).jpg',
-                '1 - 副本 (16).jpg',
-                '1 - 副本 (17).jpg',
-                '1 - 副本 (18).jpg',
-                '1 - 副本 (19).jpg',
-                '1 - 副本 (2).jpg',
-                '1 - 副本 (20).jpg',
-                '1 - 副本 (21).jpg',
-                '1 - 副本 (22).jpg',
-                '1 - 副本 (23).jpg',
-                '1 - 副本 (24).jpg',
-                '1 - 副本 (25).jpg',
-                '1 - 副本 (26).jpg',
-                '1 - 副本 (3).jpg',
-                '1 - 副本 (4).jpg',
-                '1 - 副本 (5).jpg',
-                '1 - 副本 (6).jpg',
-                '1 - 副本 (7).jpg',
-                '1 - 副本 (8).jpg',
-                '1 - 副本 (9).jpg',
-                '1 - 副本.jpg',
-                '1.jpg'
+                'fu-shi-shan-de-mei-li-feng-jing.jpg',
+                'ka-wa-gu-qi-ke-hu-zhou-wei-de-mei-li-feng-jing.jpg',
+                'mei-li-de-ying-hua-shu-zai-chun-tian-kai-hua.jpg',
+                'pexels-asadphoto-457882.jpg',
+                'pexels-david-bartus-43782-1166209.jpg',
+                'pexels-eberhardgross-1624438.jpg',
+                'pexels-freestockpro-1172064.jpg',
+                'pexels-markusspiske-192320.jpg',
+                'pexels-pixabay-206359.jpg',
+                'pexels-pixabay-208321.jpg',
+                'pexels-souvenirpixels-417074.jpg'
             ];
 
             // 如果没有配置文件,直接返回并保持自动旋转
@@ -507,6 +491,9 @@
 
             // 自动加载images目录下的图片
             autoLoadImages();
+
+            // 🎄 初始化时滚动到底部，显示紧凑的圣诞树
+            window.scrollTo(0, document.body.scrollHeight);
         }
 
         // 创建圣诞树顶部的五角星（包括粒子系统）
